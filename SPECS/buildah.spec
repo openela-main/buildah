@@ -8,19 +8,15 @@
 %endif
 
 %global gomodulesmode GO111MODULE=on
-
 %global import_path github.com/containers/buildah
 %global branch release-1.43-rhel
-%global commit0 c7061d00bae87f95000d550c015bc4d9be0b53af
+%global commit0 21a189e0791102716e30f57b1cbffa0720b1edcb
 %global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
 %if %{defined fedora}
 %define build_with_btrfs 1
 %endif
 
-%if %{defined rhel}
-%define fips 1
-%endif
 
 %global git0 https://github.com/containers/%{name}
 
@@ -37,10 +33,10 @@ Epoch: 2
 # If that's what you're reading, Version must be 0, and will be updated by Packit for
 # copr and koji builds.
 # If you're reading this on dist-git, the version is automatically filled in by Packit.
-Version: 1.43.4
+Version: 1.43.5
 # The `AND` needs to be uppercase in the License for SPDX compatibility
 License: Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT AND MPL-2.0
-Release:        2%{?dist}
+Release: 2%{?dist}
 %if %{defined golang_arches_future}
 ExclusiveArch: %{golang_arches_future}
 %else
@@ -49,7 +45,7 @@ ExclusiveArch: aarch64 ppc64le s390x x86_64
 Summary: A command line tool used for creating OCI Images
 URL: https://%{name}.io
 %if 0%{?branch:1}
-Source0: https://gitlab.cee.redhat.com/sustaining-engineering/container-tools/src-git/%{name}/-/archive/%{commit0}/%{name}-%{commit0}.tar.gz
+Source0: https://gitlab.cee.redhat.com/sustaining-engineering/container-tools/src-git/%{name}/-/archive/%{commit0}/%{branch}-%{shortcommit0}.tar.gz
 %else
 Source0: https://%{import_path}/archive/%{commit0}/%{name}-%{version}-%{shortcommit0}.tar.gz
 %endif
@@ -143,9 +139,6 @@ export BUILDTAGS="cni seccomp $(hack/systemd_tag.sh) $(hack/libsubid_tag.sh) lib
 export BUILDTAGS+=" exclude_graphdriver_btrfs"
 %endif
 
-%if %{defined fips}
-export BUILDTAGS+=" libtrust_openssl"
-%endif
 
 %if %{defined sequoia}
 export BUILDTAGS+=" containers_image_sequoia"
@@ -206,51 +199,39 @@ rm %{buildroot}%{_datadir}/%{name}/test/system/tools/build/*
 %{_datadir}/%{name}/test
 
 %changelog
-* Sat Oct 24 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.4-2
-- Rebuild for CVE-2026-78667 and CVE-2026-111943
-- Resolves: RHEL-279009
-- Resolves: RHEL-287507
+* Mon Dec 14 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.5-2
+- Rebase to release-1.43-rhel tip 21a189e which vendors golang.org/x/net v0.60.0
+- Fixes CVE-2026-78669 (HTTP/2 SETTINGS frame CPU exhaustion)
+- Resolves: RHEL-279334
 
-* Thu Sep 24 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.4-1
-- Update to buildah 1.43.4 (c7061d00) - fix CVE-2026-56855
-  (golang.org/x/crypto/ssh DoS) and CVE-2025-11395 (arbitrary file write in
-  copier)
-- Resolves: RHEL-256886 RHEL-121272
+* Thu Nov 19 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.5-1
+- Update buildah to 1.43.5 from the sustaining branch to fix CVE-2026-78669
+- Resolves: RHEL-279334
 
-* Mon Sep 21 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.3-2
-- rebuild for CVE-2026-56853 CVE-2026-56858 CVE-2026-33818 CVE-2026-56860 CVE-2026-56862
-- Resolves: RHEL-241114 RHEL-241310 RHEL-241620 RHEL-241779 RHEL-242275
+* Tue Nov 03 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.2-5
+- Drop libtrust_openssl build tag for golang-1.27 compatibility
+- Resolves: RHEL-299620
 
-* Fri Aug 07 2026 Lokesh Mandvekar <lsm5@redhat.com> - 2:1.43.3-1
-- Update to buildah 1.43.3 (488c1c92)
-- Resolves: RHEL-219426
+* Tue Sep 01 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.2-4
+- Rebuild for CVE fixes in Go standard library
+- Resolves: RHEL-241182 RHEL-241409 RHEL-241591 RHEL-241734 RHEL-242149 RHEL-251878
 
-* Tue Aug 04 2026 Lokesh Mandvekar <lsm5@redhat.com> - 2:1.43.2-1
-- Update to release-1.43 branch HEAD (609eb9466)
-- Ensures golang.org/x/crypto v0.53.0 for CVE-2026-46597 fix
-- Resolves: RHEL-219426
+* Tue Aug 18 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.2-3
+- Rebuild for golang-1.26.6 CVE fixes (CVE-2026-33811 CVE-2026-33818
+  CVE-2026-56860 CVE-2026-56853 CVE-2026-56858 CVE-2026-56862) - Resolves:
+  RHEL-241182 RHEL-241409 RHEL-241591 RHEL-241734 RHEL-242149
 
-* Fri Jul 10 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.1-4
-- rebuild for CVE-2026-39822
-- Resolves: RHEL-193645
+* Wed Aug 05 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.2-2
+- bump golang.org/x/crypto to v0.53.0 to fix CVE-2026-46597
+- Switch Source0 to consume tarball from the internal GitLab sustaining-engineering repo instead of GitHub.
+- Resolves: RHEL-219427
 
-* Wed Jul 08 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.1-3
-- bump golang.org/x/crypto to v0.53.0 to fix CVE-2026-39832 and CVE-2026-39835
-- Resolves: RHEL-188733 RHEL-190066
-
-* Mon May 04 2026 Jindrich Novy <jnovy@redhat.com> - 102:1.43.1-2
-- Rebuild for CVE-2026-25679
-- Resolves: RHEL-158759
-
-* Thu Apr 16 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.1-1
+* Wed Jun 17 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.2-1
+- update to https://github.com/containers/buildah/releases/tag/v1.43.2
+- Resolves: RHEL-185739
+* Thu Apr 23 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.1-1
 - update to https://github.com/containers/buildah/releases/tag/v1.43.1
-- fixes CVE-2026-34986
-- Resolves: RHEL-165035
-
-* Tue Apr 07 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.0-3
-- update to the latest content of https://github.com/containers/buildah/tree/release-1.43
-  (https://github.com/containers/buildah/commit/bbc4bd1)
-- Resolves: RHEL-95964
+- Resolves: RHEL-170601
 
 * Mon Feb 23 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.43.0-2
 - Rebuild for new golang to address CVE-2025-61726
