@@ -11,7 +11,7 @@
 
 %global import_path github.com/containers/buildah
 %global branch release-1.45-rhel
-%global commit0 e017645765dda980d6aebcbcd661f1449d4cd2dd
+%global commit0 418b797361d3cd24516ba73f6d96f66d936da69a
 %global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
 %global git0 https://github.com/containers/%{name}
@@ -32,7 +32,7 @@ Epoch: 2
 Version: 1.45.2
 # The `AND` needs to be uppercase in the License for SPDX compatibility
 License: Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT AND MPL-2.0
-Release: 1%{?dist}
+Release: 2%{?dist}
 %if %{defined golang_arches_future}
 ExclusiveArch: %{golang_arches_future}
 %else
@@ -188,6 +188,11 @@ rm %{buildroot}%{_datadir}/%{name}/test/system/tools/build/*
 %{_datadir}/%{name}/test
 
 %changelog
+* Wed Dec 16 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.45.2-2
+- update to the latest release-1.45-rhel branch to fix CVE-2026-116591
+  (klauspost/compress v1.20.2)
+- Resolves: RHEL-298655
+
 * Mon Nov 09 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.45.2-1
 - update to the latest release-1.45-rhel branch to fix CVE-2026-78669
 - Resolves: RHEL-279309
