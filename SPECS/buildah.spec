@@ -3,7 +3,7 @@
 
 %if 0%{?rhel} > 7 && ! 0%{?fedora}
 %define gobuild(o:) \
-go build -buildmode pie -compiler gc -tags="rpm_crashtraceback libtrust_openssl ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v %{?**};
+go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -compressdwarf=false -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '%__global_ldflags'" -a -v %{?**};
 %else
 %if ! 0%{?gobuild:1}
 %define gobuild(o:) GO111MODULE=off go build -buildmode pie -compiler gc -tags="rpm_crashtraceback ${BUILDTAGS:-}" -ldflags "${LDFLAGS:-} -B 0x$(head -c20 /dev/urandom|od -An -tx1|tr -d ' \\n') -extldflags '-Wl,-z,relro -Wl,-z,now -specs=/usr/lib/rpm/redhat/redhat-hardened-ld '" -a -v %{?**};
@@ -12,13 +12,13 @@ go build -buildmode pie -compiler gc -tags="rpm_crashtraceback libtrust_openssl 
 
 %global import_path github.com/containers/buildah
 %global branch release-1.33
-%global commit0 2cbee78beb097a58bb86868e050e642619a146ca
+%global commit0 c67a3f849ae4842496c53708078632c5eecc4bd2
 %global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
 Epoch: 2
 Name: buildah
 Version: 1.33.15
-Release: 2%{?dist}
+Release: 5%{?dist}
 Summary: A command line tool used for creating OCI Images
 License: ASL 2.0
 URL: https://%{name}.io
@@ -96,6 +96,8 @@ rm -f src/github.com/containers/storage/drivers/register/register_btrfs.go
 %gobuild -o imgtype %{import_path}/tests/imgtype
 %gobuild -o bin/copy %{import_path}/tests/copy
 %gobuild -o bin/tutorial %{import_path}/tests/tutorial
+%gobuild -o bin/dumpspec %{import_path}/tests/dumpspec
+%gobuild -o bin/inet %{import_path}/tests/inet
 GOMD2MAN=go-md2man %{__make} -C docs
 
 %install
@@ -106,6 +108,8 @@ cp -pav tests/. %{buildroot}/%{_datadir}/%{name}/test/system
 cp imgtype %{buildroot}/%{_bindir}/%{name}-imgtype
 cp bin/copy %{buildroot}/%{_bindir}/%{name}-copy
 cp bin/tutorial %{buildroot}/%{_bindir}/%{name}-tutorial
+cp bin/dumpspec %{buildroot}/%{_bindir}/%{name}-dumpspec
+cp bin/inet %{buildroot}/%{_bindir}/%{name}-inet
 make DESTDIR=%{buildroot} PREFIX=%{_prefix} -C docs install
 
 #define license tag if not already defined
@@ -125,9 +129,24 @@ make DESTDIR=%{buildroot} PREFIX=%{_prefix} -C docs install
 %{_bindir}/%{name}-imgtype
 %{_bindir}/%{name}-copy
 %{_bindir}/%{name}-tutorial
+%{_bindir}/%{name}-dumpspec
+%{_bindir}/%{name}-inet
 %{_datadir}/%{name}/test
 
 %changelog
+* Thu Dec 17 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.33.15-5
+- drop libtrust_openssl build tag for golang-1.27 compatibility
+- Resolves: RHEL-279253
+
+* Thu Dec 17 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.33.15-4
+- update to the latest content of release-1.33 (commit c67a3f8)
+- bump golang.org/x/net to v0.60.0 to fix CVE-2026-78669
+- Resolves: RHEL-279253
+
+* Thu Dec 17 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.33.15-3
+- Ship buildah-inet and buildah-dumpspec in buildah-tests
+- Resolves: RHEL-333326
+
 * Thu Oct 22 2026 Jindrich Novy <jnovy@redhat.com> - 2:1.33.15-2
 - Rebuild for CVE-2026-78667 and CVE-2026-111943
 - Resolves: RHEL-278949 RHEL-287628 RHEL-272014
